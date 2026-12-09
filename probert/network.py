@@ -225,7 +225,7 @@ def _compute_type(iface, arptype):
     elif arptype == 32:  # InfiniBand
         if os.path.isdir(os.path.join(sysfs_path, "bonding")):
             DEV_TYPE = "bond"
-        elif os.path.isdir(os.path.join(sysfs_path, "create_child")):
+        elif os.path.exists(os.path.join(sysfs_path, "create_child")):
             DEV_TYPE = "ib"
         else:
             DEV_TYPE = "ibchild"
