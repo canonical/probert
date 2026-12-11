@@ -16,4 +16,4 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           persist-credentials: false
-      - uses: canonical/reposcan@8bf5694d328598b837717a86ee16a0fa7ad01551  # v0.2.0
+      - uses: canonical/reposcan@fb4236280ed743d9ad50da08f3a2c097d9be9d49  # v0.2.0
