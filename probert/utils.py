@@ -1,4 +1,5 @@
 import asyncio
+import contextlib
 import glob
 import itertools
 import logging
@@ -98,15 +99,34 @@ def run(cmdarr, env=None, **kw):
     return None
 
 
-async def arun(cmdarr, env=None, **kw):
+async def arun(cmdarr, env=None, *, timeout=None, **kw):
     """Run the given, with stdout, stderr, and return code always logged.
-    Returns the stdout on command success, or None on command failure."""
+    Returns the stdout on command success, or None on command failure.
+    If timeout (in seconds) is given and expires, the command is killed and
+    None is returned."""
     env = _clean_env(env)
     sp = await asyncio.create_subprocess_exec(
         *cmdarr, env=env, stdout=PIPE, stderr=PIPE, **kw
     )
     display_cmd = shlex.join(cmdarr)
-    stdout, stderr = await sp.communicate()
+    # Shielded, so that a timeout doesn't discard the output read so far.
+    communicate = asyncio.create_task(sp.communicate())
+    try:
+        stdout, stderr = await asyncio.wait_for(asyncio.shield(communicate), timeout)
+    except TimeoutError:
+        # Timed out: don't leave the command running.
+        with contextlib.suppress(ProcessLookupError):
+            sp.kill()
+        log.debug(f"Command `{display_cmd}` timed out after {timeout}s, killed")
+        try:
+            stdout, stderr = await asyncio.wait_for(communicate, 5)
+        except TimeoutError:
+            log.debug(f"Command `{display_cmd}` did not exit after SIGKILL")
+            stdout, stderr = b"", b""
+        _log_stream(stdout.decode("utf-8", "replace"), "stdout")
+        _log_stream(stderr.decode("utf-8", "replace"), "stderr")
+        log.debug("--------------------------------------------------")
+        return None
     rc = sp.returncode
 
     stdout = stdout.decode("utf-8")
