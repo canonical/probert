@@ -103,7 +103,7 @@ async def arun(cmdarr, env=None, *, timeout=None, **kw):
     """Run the given, with stdout, stderr, and return code always logged.
     Returns the stdout on command success, or None on command failure.
     If timeout (in seconds) is given and expires, the command is killed and
-    None is returned."""
+    None is returned. If the caller is cancelled, the command is killed too."""
     env = _clean_env(env)
     sp = await asyncio.create_subprocess_exec(
         *cmdarr, env=env, stdout=PIPE, stderr=PIPE, **kw
@@ -113,11 +113,15 @@ async def arun(cmdarr, env=None, *, timeout=None, **kw):
     communicate = asyncio.create_task(sp.communicate())
     try:
         stdout, stderr = await asyncio.wait_for(asyncio.shield(communicate), timeout)
-    except TimeoutError:
-        # Timed out: don't leave the command running.
+    except (asyncio.CancelledError, TimeoutError) as exc:
+        # Timed out, or cancelled from outside: don't leave the command running.
         with contextlib.suppress(ProcessLookupError):
             sp.kill()
-        log.debug(f"Command `{display_cmd}` timed out after {timeout}s, killed")
+        cancelled = isinstance(exc, asyncio.CancelledError)
+        if cancelled:
+            log.debug(f"Command `{display_cmd}` cancelled, killed")
+        else:
+            log.debug(f"Command `{display_cmd}` timed out after {timeout}s, killed")
         try:
             stdout, stderr = await asyncio.wait_for(communicate, 5)
         except TimeoutError:
@@ -126,6 +130,8 @@ async def arun(cmdarr, env=None, *, timeout=None, **kw):
         _log_stream(stdout.decode("utf-8", "replace"), "stdout")
         _log_stream(stderr.decode("utf-8", "replace"), "stderr")
         log.debug("--------------------------------------------------")
+        if cancelled:
+            raise
         return None
     rc = sp.returncode
 

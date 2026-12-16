@@ -241,3 +241,18 @@ class ProbertTestArun(unittest.IsolatedAsyncioTestCase):
         # Whole log lines: the command line itself also contains these words.
         self.assertIn("DEBUG:probert.utils:partial-out", m_logs.output)
         self.assertIn("DEBUG:probert.utils:partial-err", m_logs.output)
+
+    async def test_arun_cancelled_kills_command(self):
+        procs, patcher = self.record_subprocesses()
+        with patcher, self.assertLogs("probert.utils", level="DEBUG") as m_logs:
+            task = asyncio.create_task(utils.arun(["sleep", "30"]))
+            while not procs:
+                await asyncio.sleep(0.01)
+            task.cancel()
+            with self.assertRaises(asyncio.CancelledError):
+                await asyncio.wait_for(task, 20)
+        self.assertEqual(-signal.SIGKILL, procs[0].returncode)
+        logs = "\n".join(m_logs.output)
+        self.assertIn("cancelled, killed", logs)
+        self.assertIn("<empty stdout>", logs)
+        self.assertIn("<empty stderr>", logs)
