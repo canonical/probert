@@ -131,7 +131,7 @@ async def probe(context=None, **kw):
     formatted, if so what the block size, the partition layout used
     and the s390x device_id used to uniquely identify the device.
     """
-    log.debug("Probing DASD devies")
+    log.debug("Probing DASD devices")
     machine = platform.machine()
     if machine != "s390x":
         log.debug("DASD devices only present on s390x, arch=%s", machine)
@@ -165,7 +165,7 @@ async def probe(context=None, **kw):
                 dasds[device["DEVNAME"]] = dasd_info
         elif device["MAJOR"] == virtio_major:
             # a dasd can be passed to a VM via virtio, in which case
-            # there is no device id and dasdview/dasdmft do not work
+            # there is no device id and dasdview/dasdfmt do not work
             # but it must still be formatted with vtoc, so we report
             # it here. The only way I can find to detect such a device
             # is that "fdasd -i" on the device is successful.
@@ -174,7 +174,7 @@ async def probe(context=None, **kw):
                 stdout=subprocess.DEVNULL,
                 stderr=subprocess.DEVNULL,
             )
-            log.debug("fasd -i %s returned %s", device["DEVNAME"], result.returncode)
+            log.debug("fdasd -i %s returned %s", device["DEVNAME"], result.returncode)
             if result.returncode == 0:
                 dasds[device["DEVNAME"]] = {
                     "name": device["DEVNAME"],
