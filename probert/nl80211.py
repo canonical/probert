@@ -16,7 +16,7 @@
 implementation using libnl).
 
 NOTE: pyroute2 comes with a "pyroute2.iwutil" module (along with the IW class).
-Is is marked experimental but could potentially replace some of the code below.
+It is marked experimental but could potentially replace some of the code below.
 """
 
 from typing import Any

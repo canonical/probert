@@ -202,7 +202,7 @@ async def probe(context=None, **kw):
     logical volumes.  Once detected, the prober will activate any
     volume groups detected.
 
-    The prober will refresh the udev context which brings in addition
+    The prober will refresh the udev context which brings in additional
     information relating to LVM devices.
 
     This prober relies on udev detecting devices via the 'DM_UUID'

@@ -85,7 +85,7 @@ def parse_zdb_output(data):
 
     # for each line in zdb output, calculate the nested level
     # based on indentation. Add key/value pairs for each line
-    # and generate a list of keys to calcaulate where in the root
+    # and generate a list of keys to calculate where in the root
     # dictionary to set the value.
     root = {}
     lvl_tok = 4
@@ -94,7 +94,7 @@ def parse_zdb_output(data):
         current_level = int((len(line) - len(line.lstrip(" "))) / lvl_tok)
         prev_level = len(prev_item) - 1
         key, value = parse_line_key_value(line)
-        # TODO: handle children[N] keyname an convert to list
+        # TODO: handle children[N] keyname and convert to list
         if current_level == 0:
             root[key] = {}
             prev_item = [(current_level, key)]
@@ -185,10 +185,10 @@ def is_zfs_device(device):
 
 
 async def probe(context=None, **kw):
-    """The ZFS prober examines the ZFS Dubugger (zdb) output which
-    produces psuedo-json output.  This is converted to a dictionary
+    """The ZFS prober examines the ZFS Debugger (zdb) output which
+    produces pseudo-json output.  This is converted to a dictionary
     where for each zpool, we can extract the datasets and determine
-    which vdevs (linux block devices) are used to construct the the
+    which vdevs (linux block devices) are used to construct the
     zpool.
 
     For each zpool and dataset, the prober further extracts all of
